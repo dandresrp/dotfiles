@@ -4,3 +4,9 @@ export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 
 typeset -gU path PATH
 path=("$HOME/.local/bin" $path)
+
+# Android SDK para builds locales de Expo/EAS (en .zshenv para que lo vean shells no-login).
+if [[ "$OSTYPE" == darwin* && -d "$HOME/Library/Android/sdk" ]]; then
+  export ANDROID_HOME="$HOME/Library/Android/sdk"
+  path=("$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" $path)
+fi
