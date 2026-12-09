@@ -10,3 +10,4 @@ if [[ "$OSTYPE" == darwin* && -d "$HOME/Library/Android/sdk" ]]; then
   export ANDROID_HOME="$HOME/Library/Android/sdk"
   path=("$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" $path)
 fi
+[[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"

@@ -20,5 +20,4 @@ fi
 # T3 Code: el device hub lanza emuladores con -gpu auto (SwiftShader en headless); forzar GPU del host.
 export EXPO_DEVICE_HUB_EMULATOR_EXTRA_ARGS="-gpu host"
 
-# Hermes Agent command
-case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+path=("$HOME/.local/bin" $path)
