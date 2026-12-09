@@ -1,7 +1,120 @@
-add_newline = true
-command_timeout = 200
-format = "[$directory$git_branch$git_status]($style)$character"
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Prompt de dos líneas:
+#   línea 1 → dónde estás (izq.) · código de error y duración del último comando (der.)
+#   línea 2 → sudo activo + trabajos en segundo plano + donde escribes
+# Al presionar Enter, el hook en ~/.zshrc reemplaza el prompt por el perfil
+# "transient" (una sola línea con carpeta, rama y la hora de ejecución), así
+# el historial de la terminal queda compacto y con la hora de cada comando.
+
+command_timeout = 500
+
+format = """
+$username$hostname$directory$git_branch$git_commit$git_state$git_status\
+$python\
+$fill \
+$status$cmd_duration
+$sudo$jobs$character"""
+
+# Prompt compacto para los comandos ya ejecutados (lo usa el hook de ~/.zshrc).
+[profiles]
+transient = "$username$hostname$directory$git_branch$time [❯](bold bright-black) "
+
+# ── Línea 1, izquierda ────────────────────────────────────────────
+
+# Solo aparecen por SSH o como root.
+[username]
+format = "[$user]($style)@"
+
+[hostname]
+format = "[$ssh_symbol$hostname]($style) "
+
+[directory]
+truncation_length = 4
+truncation_symbol = "…/"
+read_only = " 󰌾"
+style = "bold cyan"
+format = "[󰉖 $path]($style)[$read_only]($read_only_style) "
+# Dentro de un repo, la ruta empieza en el repo, sin "…/" delante.
+repo_root_style = "bold cyan"
+repo_root_format = "[󰉖 $repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) "
+
+[git_branch]
+format = "[$symbol$branch(:$remote_branch)]($style) "
+symbol = " "
+
+# Hash cuando estás en detached HEAD (+ tag si existe).
+[git_commit]
+tag_disabled = false
+tag_symbol = "  "
+
+# REBASING 2/5, MERGING, CHERRY-PICKING… en medio de una operación.
+[git_state]
+format = '[$state( $progress_current/$progress_total)]($style) '
+
+# Con conteos y un color por tipo: [!3?2+1⇡1] = 3 modificados, 2 sin rastrear,
+# 1 en stage, 1 commit por subir.
+[git_status]
+conflicted = "[=${count}](bold red)"
+stashed = '[\$${count}](bold purple)'
+deleted = "[✘${count}](red)"
+renamed = "[»${count}](yellow)"
+modified = "[!${count}](bold yellow)"
+staged = "[+${count}](bold green)"
+untracked = "[?${count}](bold blue)"
+ahead = "[⇡${count}](bold cyan)"
+behind = "[⇣${count}](bold cyan)"
+diverged = "[⇡${ahead_count}⇣${behind_count}](bold cyan)"
+
+# Sin versiones de runtimes. Solo muestra el nombre del virtualenv de Python
+# cuando hay uno activado (nunca por los archivos de la carpeta).
+[python]
+format = '[(\($virtualenv\) )]($style)'
+detect_extensions = []
+detect_files = []
+detect_folders = []
+
+# ── Relleno entre izquierda y derecha ─────────────────────────────
+
+[fill]
+symbol = " "
+style = "bright-black"
+
+# ── Línea 1, derecha: qué pasó con el último comando y cuándo ────
+
+# Código de salida cuando falla (ej. ✗ 127, ✗ 130 INT).
+[status]
+disabled = false
+format = "[✗ $status( $signal_name)]($style) "
+style = "bold red"
+
+# Notificación de macOS cuando un comando tarda más de 1 minuto.
+[cmd_duration]
+min_time = 2_000
+show_notifications = true
+min_time_to_notify = 60_000
+format = "[took $duration]($style) "
+style = "bold yellow"
+
+[time]
+disabled = false
+time_format = "%H:%M:%S"
+format = "[󰥔 $time]($style)"
+style = "bold blue"
+
+# ── Línea 2 ───────────────────────────────────────────────────────
+
+# Aviso cuando sudo no pide contraseña (credenciales en caché).
+# Comprueba con `sudo -Nnv`, que no alarga la sesión de sudo.
+[sudo]
+disabled = false
+format = "[sudo ]($style)"
+style = "bold 208"
+
+# Procesos en segundo plano (Ctrl+Z / &).
+[jobs]
+format = "[$symbol$number]($style) "
 
 [character]
-error_symbol = "[✗](bold cyan)"
 success_symbol = "[❯](bold cyan)"
+error_symbol = "[❯](bold red)"
