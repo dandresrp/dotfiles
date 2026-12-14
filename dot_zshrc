@@ -32,21 +32,26 @@ plugins=(
 
 source "$ZSH/oh-my-zsh.sh"
 
-# Starship "transient prompt": al presionar Enter, el prompt de ese comando se
-# reemplaza por una versión de una línea (perfil "transient" en starship.toml)
-# con la hora de ejecución. El prompt completo vuelve para el siguiente comando.
-if (( $+commands[starship] )); then
-  typeset -g _STARSHIP_FULL_PROMPT=$PROMPT
-  typeset -g _STARSHIP_TRANSIENT_PROMPT='$(starship prompt --profile transient --terminal-width="$COLUMNS" --jobs="$STARSHIP_JOBS_COUNT")'
-  _starship_transient_on_enter() {
-    PROMPT=$_STARSHIP_TRANSIENT_PROMPT
-    zle reset-prompt
-  }
-  _starship_restore_prompt() { PROMPT=$_STARSHIP_FULL_PROMPT }
-  autoload -Uz add-zle-hook-widget add-zsh-hook
-  add-zle-hook-widget line-finish _starship_transient_on_enter
-  add-zsh-hook precmd _starship_restore_prompt
-fi
+# Starship: al presionar Enter se vuelve a dibujar el prompt, así la hora que
+# queda en el historial es la de cuando se ejecutó el comando.
+_starship_stamp_on_enter() { zle reset-prompt }
+autoload -Uz add-zle-hook-widget add-zsh-hook
+add-zle-hook-widget line-finish _starship_stamp_on_enter
+
+# Notificación de macOS cuando un comando tarda 1 minuto o más.
+# Usa la duración que calcula Starship (STARSHIP_DURATION, en ms).
+_long_cmd_preexec() { _LONG_CMD_NAME=${1[1,60]} }
+_long_cmd_precmd() {
+  local ms=${STARSHIP_DURATION:-0}
+  if [[ -n ${_LONG_CMD_NAME:-} ]] && (( ms >= 60000 )); then
+    osascript -e 'on run argv' \
+      -e 'display notification (item 1 of argv) with title "Comando terminado"' \
+      -e 'end run' "$_LONG_CMD_NAME · $(( ms / 60000 ))m $(( ms / 1000 % 60 ))s" &>/dev/null &!
+  fi
+  unset _LONG_CMD_NAME
+}
+add-zsh-hook preexec _long_cmd_preexec
+add-zsh-hook precmd _long_cmd_precmd
 
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 zstyle ':completion:*' menu no
